@@ -1,0 +1,22 @@
+{
+  "name": "classeviva-mcp",
+  "version": "1.0.0",
+  "description": "mcp server for the classeviva (spaggiari) student api",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "classeviva-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@open-viva/js-sdk": "github:open-viva/js-sdk",
+    "zod": "^4.6.7"
+  }
+}
