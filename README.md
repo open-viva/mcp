@@ -144,7 +144,7 @@ then run `/mcp` and authenticate.
 
 - the access token lasts one hour and is refreshed by claude, the grant lasts 30 days from connecting. after that you connect again
 - if you change your classeviva password, disconnect and connect again
-- there is no disk, so download_notice_attachment returns the file inline as an mcp resource, up to 3 mb
+- there is no disk, so download_notice_attachment returns the file as a text block with the base64 bytes after the prefix `BASE64_PDF:`, up to 3 mb. a first text block carries the file name, mime type and size as json
 - /authorize is public, so the free tier limits are shared by all users of the instance
 - `npm run dev` starts the worker locally with `wrangler dev`
   

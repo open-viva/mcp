@@ -75,7 +75,7 @@ function clientFor(userId, creds, env) {
   return cv;
 }
 
-// no disk on workers, so the file goes back inline as an mcp resource
+// no disk on workers, so the file goes back inline as base64 text the client decodes itself
 async function inlineAttachment(cv, { evtCode, pubId, attachNum, name }) {
   const file = await cv.noticeAttachment(evtCode, pubId, attachNum);
   const fileName = name || file.fileName || `notice_${pubId}_${attachNum}`;
@@ -86,10 +86,7 @@ async function inlineAttachment(cv, { evtCode, pubId, attachNum, name }) {
   return {
     content: [
       { type: 'text', text: JSON.stringify({ fileName, mimeType, bytes: file.data.length }) },
-      {
-        type: 'resource',
-        resource: { uri: `classeviva://notice/${pubId}/${attachNum}`, mimeType, blob: file.data.toString('base64') },
-      },
+      { type: 'text', text: `BASE64_PDF:${file.data.toString('base64')}` },
     ],
   };
 }
