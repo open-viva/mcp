@@ -1,0 +1,12 @@
+name = "classeviva-mcp"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+# never log requests, they carry credentials
+[observability]
+enabled = false
+
+# oauth grants and tokens, credentials inside are encrypted per token
+[[kv_namespaces]]
+binding = "OAUTH_KV"

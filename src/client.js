@@ -1,9 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { ClasseViva as Base, addDays, iso, parseDate, today } from '@open-viva/js-sdk';
-
-export { addDays, iso, parseDate, today };
+import { ClasseViva as Base } from '@open-viva/js-sdk';
 
 // env vars work in lower or upper case
 const env = (k) => process.env[k] ?? process.env[k.toUpperCase()] ?? '';
@@ -18,15 +16,6 @@ export class ClasseViva extends Base {
       pin: env('classeviva_pin'),
       account: env('classeviva_account'),
     });
-  }
-
-  // skips the request when the homework is already in the wanted state
-  async setHomeworkDone(evtId, done = true) {
-    const before = await this.homework(evtId);
-    if (!before) throw new Error(`homework ${evtId} not found`);
-    if (!!before.homeworkMarkedDone === done) return { item: before, changed: false };
-    const item = await super.setHomeworkDone(before, done);
-    return { item: item ?? { ...before, homeworkMarkedDone: done }, changed: true };
   }
 
   async downloadNoticeAttachment(evtCode, pubId, attachNum, fallbackName) {

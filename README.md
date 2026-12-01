@@ -103,3 +103,52 @@ add this to the config file (settings, developer, edit config) and restart the a
 ## license
 
 mit
+
+## remote server on cloudflare workers (oauth)
+
+the same tools also run as a remote, multi user mcp server. users add it to claude as a connector, click connect, and sign in on a page served by the worker. no tokens to copy and nothing to run locally.
+
+how credentials are handled:
+
+- the password is sent once to the connect page, checked with a real classeviva login, and stored only inside the oauth grant
+- grants live in workers kv, and the credentials in them are encrypted with aes-gcm using a key that only the user's access token can unwrap. tokens, codes and secrets are stored as hashes only. reading the kv does not reveal passwords or usernames
+- the grant id is a hash of the account, the username is never stored in clear
+- each user has their own revocable grant, there is no shared secret and no shared token
+- request logging is disabled in wrangler.toml and the code never logs requests, headers or tokens
+
+limit that no design can remove: classeviva has no oauth, so while a request is running the worker has the credentials in memory in clear, because it must log in to classeviva for you. whoever deploys the worker could change the code to read them. the code is public so you can check what runs, but cloudflare gives no way to prove what is deployed. connect only to a worker run by someone you trust, or run your own.
+
+### deploy (once, by whoever hosts it)
+
+```
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+there are no secrets to set and no id to put in wrangler.toml. the OAUTH_KV binding has no id on purpose, so the file can stay in a public repo and recent wrangler versions create and bind the namespace on the first deploy. if your wrangler version does not do that, create it by hand:
+
+```
+npx wrangler kv namespace create OAUTH_KV
+```
+
+and add the printed id to the `kv_namespaces` block of wrangler.toml. a kv id is not a secret, it is useless without access to your cloudflare account.
+
+### use it
+
+in claude, add a custom connector with the url `https://classeviva-mcp.<your-subdomain>.workers.dev/mcp`, click connect, sign in with your classeviva account on the page that opens and approve. in claude code:
+
+```
+claude mcp add --transport http classeviva https://classeviva-mcp.<your-subdomain>.workers.dev/mcp
+```
+
+then run `/mcp` and authenticate.
+
+### notes
+
+- the access token lasts one hour and is refreshed by claude, the grant lasts 30 days from connecting. after that you connect again
+- if you change your classeviva password, disconnect and connect again
+- there is no disk, so download_notice_attachment returns the file inline as an mcp resource, up to 3 mb
+- classeviva may reject logins from cloudflare ips, this is untested against the real site. if connecting fails with a 403 or an akamai page, use the local server instead
+- /authorize is public, so the free tier limits are shared by all users of the instance
+- `npm run dev` starts the worker locally with `wrangler dev`
