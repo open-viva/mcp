@@ -36,6 +36,13 @@ function makeFetch(env) {
     if (u.origin !== HOST) return fetch(u, init);
 
     const headers = { ...init.headers, ...SPOOF };
+    // file links are plain navigations in the browser, no xhr headers
+    if (/^text\/html/.test(init.headers?.Accept ?? '')) {
+      headers.Accept = init.headers.Accept;
+      if (init.headers.Referer) headers.Referer = init.headers.Referer;
+      delete headers.Origin;
+      delete headers['X-Requested-With'];
+    }
     const isLogin = u.pathname.startsWith('/auth-p7/');
     if (isLogin && !headers.Cookie) headers.Cookie = `webrole=gen; PHPSESSID=${randomId()}`;
     const res = await fetch(u, { ...init, headers });
