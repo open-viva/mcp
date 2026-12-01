@@ -95,7 +95,7 @@ add this to the config file (settings, developer, edit config) and restart the a
 
 - credentials stay on your machine, they are only sent to spaggiari
 - read_notice marks the notice as read on classeviva, that is how the api works
-- mark as done sends the form body documented in the openapi file (homeworkMarkedDone=true or false), and skips the request if the homework is already in the wanted state
+- mark as done sends the json body the real web client uses ({"homeworkMarkedDone": true or false}), and skips the request if the homework is already in the wanted state
 - the docs do not describe homework attachment objects or their download ids, so homework files are listed but the server does not download them yet
 - all the api logic lives in @open-viva/js-sdk, a standalone zero dependency client with every documented endpoint, see its readme
 - if login fails from a server or cloud host, spaggiari may block it, run the server on your own computer
