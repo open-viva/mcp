@@ -1,5 +1,7 @@
 # classeviva mcp
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https.//github.com/open-viva/mcp.git)
+
 an mcp server that lets claude read your classeviva (spaggiari) student account. ask it about homeworks, grades, your agenda and the noticeboard, get a study plan for the week, and mark homeworks as done.
 
 it is built on the unofficial, community documented api at https://github.com/open-viva/endpoints and is not affiliated with spaggiari.
