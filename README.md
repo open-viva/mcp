@@ -1,120 +1,113 @@
 # classeviva mcp
 
-an mcp server that lets claude read your classeviva (spaggiari) student account. ask it about homeworks, grades, your agenda and the noticeboard, get a study plan for the week, and mark homeworks as done.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https.//github.com/open-viva/mcp.git)
 
-it is built on the unofficial, community documented api at https://github.com/open-viva/endpoints and is not affiliated with spaggiari.
+un server mcp che permette a claude di leggere il tuo account classeviva (spaggiari). chiedigli i compiti, i voti, l'agenda e le comunicazioni, fatti fare un piano di studio per la settimana, segna i compiti come fatti.
 
-## what you can ask
+costruito sulle api non ufficiali documentate su https://github.com/open-viva/endpoints. non affiliato con spaggiari.
 
-- "what homeworks do i have?"
-- "what are my latest grades in math?"
-- "what are my averages?"
-- "how should i schedule my week?"
-- "any new notices? read the one about the trip and download the attachment"
-- "mark the italian homework as done"
+## cosa puoi chiedere
 
-## tools
+- "che compiti ho?"
+- "ultimi voti in matematica?"
+- "quali sono le mie medie?"
+- "come organizzo la settimana?"
+- "ci sono comunicazioni nuove? leggimi quella della gita e scarica l'allegato"
+- "segna il compito di italiano come fatto"
 
-| tool | what it does |
+## strumenti
+
+| strumento | cosa fa |
 |---|---|
-| get_profile | name, class and school year |
-| get_homeworks | homeworks, pending by default, with due dates and overdue flags |
-| mark_homework_done | mark a homework as done, or undo it with done=false |
-| get_grades | grades, filter by subject, period, date or count |
-| get_averages | averages per subject and per period |
-| get_agenda | agenda events like tests and bookings, next 14 days by default |
-| get_lessons | topics taught in class, today by default |
-| get_absences | absences, late entries and early exits with justification state |
-| get_noticeboard | noticeboard list with attachment names, filter unread or by title |
-| read_notice | full text of a notice |
-| download_notice_attachment | saves a notice attachment to disk and returns the path |
-| get_week_overview | pending homeworks by due day, agenda events and overdue work, made for planning |
+| get_profile | nome, classe e anno scolastico |
+| get_homeworks | compiti, di default quelli in sospeso, con scadenze e flag di ritardo |
+| mark_homework_done | segna un compito come fatto, o annulla con done=false |
+| get_grades | voti, filtrabili per materia, periodo, data o numero |
+| get_averages | medie per materia e per periodo |
+| get_agenda | eventi come verifiche e prenotazioni, di default i prossimi 14 giorni |
+| get_lessons | argomenti svolti in classe, di default oggi |
+| get_absences | assenze, entrate in ritardo e uscite anticipate con stato giustificazione |
+| get_noticeboard | lista delle comunicazioni con nomi allegati, filtrabile per non lette o titolo |
+| read_notice | testo completo di una comunicazione |
+| download_notice_attachment | salva un allegato su disco e restituisce il percorso |
+| get_week_overview | compiti per giorno di scadenza, eventi in agenda e lavoro arretrato, pensato per pianificare |
 
-there is also a prompt called plan_my_week that asks claude to build a day by day schedule.
+c'e anche un prompt plan_my_week che chiede a claude di costruire un piano giorno per giorno.
 
-## setup
+## installazione
 
-you need node 20 or newer.
+serve node 20 o superiore.
 
 ```
 cd mcp
 npm install
 ```
 
-run `pwd` inside the folder to get the absolute path, you will need it below.
+esegui `pwd` nella cartella per ottenere il percorso assoluto, ti serve sotto.
 
-### credentials
+### credenziali
 
-the server reads these environment variables:
-
-| variable | required | notes |
+| variabile | obbligatoria | note |
 |---|---|---|
-| classeviva_user | yes | your username or email |
-| classeviva_pass | yes | your password |
-| classeviva_cid | no | school code, usually empty |
-| classeviva_pin | no | only if your account has one |
-| classeviva_account | no | account to pick if several match the login |
-| classeviva_download_dir | no | default is ~/downloads/classeviva |
+| classeviva_user | si | username o email |
+| classeviva_pass | si | password |
+| classeviva_cid | no | codice scuola, di solito vuoto |
+| classeviva_pin | no | solo se il tuo account ce l'ha |
+| classeviva_account | no | account da usare se il login ne trova piu di uno |
+| classeviva_download_dir | no | default ~/downloads/classeviva |
 
-upper case names work too.
+funzionano anche i nomi in maiuscolo.
 
 ### claude code
 
 ```
-claude mcp add classeviva -e classeviva_user=your_user -e classeviva_pass=your_pass -- node /absolute/path/to/mcp/src/index.js
+claude mcp add classeviva -e classeviva_user=utente -e classeviva_pass=password -- node /percorso/assoluto/mcp/src/index.js
 ```
 
 ### claude desktop
 
-add this to the config file (settings, developer, edit config) and restart the app:
+aggiungi questo al file di configurazione (impostazioni, sviluppatore, modifica configurazione) e riavvia l'app:
 
 ```json
 {
   "mcpServers": {
     "classeviva": {
       "command": "node",
-      "args": ["/absolute/path/to/mcp/src/index.js"],
+      "args": ["/percorso/assoluto/mcp/src/index.js"],
       "env": {
-        "classeviva_user": "your_user",
-        "classeviva_pass": "your_pass"
+        "classeviva_user": "utente",
+        "classeviva_pass": "password"
       }
     }
   }
 }
 ```
 
-## how it works
+## come funziona
 
-- logs in with the web login endpoint and keeps the session cookies in memory
-- logs in again by itself if the session expires (401)
-- finds your numeric student id from whoami, so you never have to type it
-- the attachment endpoint answers with a redirect to a signed link, which the server follows and saves as a file
-- logs go to stderr only, stdout is reserved for the mcp protocol
+- fa il login con l'endpoint web e mantiene i cookie di sessione in memoria
+- si ri-autentica da solo se la sessione scade
+- ricava il tuo id numerico da whoami, non devi digitarlo
+- tutta la logica api e in [@open-viva/js-sdk](https://github.com/open-viva/js-sdk), un client senza dipendenze
 
-## notes
+## note
 
-- credentials stay on your machine, they are only sent to spaggiari
-- read_notice marks the notice as read on classeviva, that is how the api works
-- mark as done sends the json body the real web client uses ({"homeworkMarkedDone": true or false}), and skips the request if the homework is already in the wanted state
-- the docs do not describe homework attachment objects or their download ids, so homework files are listed but the server does not download them yet
-- all the api logic lives in @open-viva/js-sdk, a standalone zero dependency client with every documented endpoint, see its readme
-- if login fails from a server or cloud host, spaggiari may block it, run the server on your own computer
+- le credenziali restano sul tuo computer, vengono inviate solo a spaggiari
+- read_notice segna la comunicazione come letta su classeviva, e cosi che funziona l'api
+- gli allegati dei compiti sono elencati ma non ancora scaricabili, la documentazione non descrive i loro id di download
+- se il login fallisce da un server o host cloud, spaggiari potrebbe bloccare la richiesta; esegui il server sul tuo computer
 
-## remote server on cloudflare workers (oauth)
+## server remoto su cloudflare workers
 
-the same tools also run as a remote, multi user mcp server. users add it to claude as a connector, click connect, and sign in on a page served by the worker. no tokens to copy and nothing to run locally.
+gli stessi strumenti girano anche come server mcp remoto e multi-utente. gli utenti lo aggiungono a claude come connector, cliccano connetti e accedono su una pagina servita dal worker. nessun token da copiare, niente da avviare in locale.
 
-how credentials are handled:
+### come vengono gestite le credenziali
 
-- the password is sent once to the connect page, checked with a real classeviva login, and stored only inside the oauth grant
-- grants live in workers kv, and the credentials in them are encrypted with aes-gcm using a key that only the user's access token can unwrap. tokens, codes and secrets are stored as hashes only. reading the kv does not reveal passwords or usernames
-- the grant id is a hash of the account, the username is never stored in clear
-- each user has their own revocable grant, there is no shared secret and no shared token
-- request logging is disabled in wrangler.toml and the code never logs requests, headers or tokens
+la password viene inviata una volta alla pagina di connessione, verificata con un login reale su classeviva, e salvata solo all'interno del grant oauth. i grant vivono in workers kv, e le credenziali al loro interno sono cifrate con aes-gcm usando una chiave che solo il token di accesso dell'utente puo sbloccare. token, codici e segreti sono salvati solo come hash. ogni utente ha il proprio grant revocabile.
 
-limit that no design can remove: classeviva has no oauth, so while a request is running the worker has the credentials in memory in clear, because it must log in to classeviva for you. whoever deploys the worker could change the code to read them. the code is public so you can check what runs, but cloudflare gives no way to prove what is deployed. connect only to a worker run by someone you trust, or run your own.
+un limite che nessun design puo eliminare: classeviva non ha oauth, quindi mentre una richiesta e in corso il worker tiene le credenziali in memoria in chiaro. chi deploya il worker potrebbe modificare il codice per leggerle. il codice e pubblico e puoi verificare cosa gira, ma cloudflare non offre modo di provare cosa e effettivamente deployato. connettiti solo a un worker gestito da qualcuno di cui ti fidi, o deploya il tuo.
 
-### deploy on the net (once, by whoever hosts it)
+### deploy
 
 ```
 npm install
@@ -122,32 +115,30 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-there are no secrets to set and no id to put in wrangler.toml. the OAUTH_KV binding has no id on purpose, so the file can stay in a public repo and recent wrangler versions create and bind the namespace on the first deploy. if your wrangler version does not do that, create it by hand:
+non ci sono segreti da configurare ne id da mettere in wrangler.toml. il binding OAUTH_KV non ha id di proposito cosi il file puo stare in un repo pubblico; le versioni recenti di wrangler creano e collegano il namespace al primo deploy. se la tua versione non lo fa, crealo a mano:
 
 ```
 npx wrangler kv namespace create OAUTH_KV
 ```
 
-and add the printed id to the `kv_namespaces` block of wrangler.toml. a kv id is not a secret, it is useless without access to your cloudflare account.
+e aggiungi l'id stampato al blocco `kv_namespaces` di wrangler.toml. un id kv non e un segreto, e inutile senza accesso al tuo account cloudflare.
 
-### use it
+### usarlo
 
-in claude, add a custom connector with the url `https://classeviva-mcp.<your-subdomain>.workers.dev/mcp`, click connect, sign in with your classeviva account on the page that opens and approve. in claude code:
+in claude, aggiungi un connector personalizzato con l'url `https://classeviva-mcp.<tuo-sottodominio>.workers.dev/mcp`, clicca connetti, accedi con il tuo account classeviva e approva. in claude code:
 
 ```
-claude mcp add --transport http classeviva https://classeviva-mcp.<your-subdomain>.workers.dev/mcp
+claude mcp add --transport http classeviva https://classeviva-mcp.<tuo-sottodominio>.workers.dev/mcp
 ```
 
-then run `/mcp` and authenticate.
+poi esegui `/mcp` e autenticati.
 
-### notes
+il token di accesso dura un'ora e viene rinnovato da claude; il grant dura 30 giorni. se cambi la password di classeviva, disconnetti e connetti di nuovo.
 
-- the access token lasts one hour and is refreshed by claude, the grant lasts 30 days from connecting. after that you connect again
-- if you change your classeviva password, disconnect and connect again
-- there is no disk, so download_notice_attachment returns the file as a text block with the base64 bytes after the prefix `BASE64_PDF:`, up to 3 mb. a first text block carries the file name, mime type and size as json
-- /authorize is public, so the free tier limits are shared by all users of the instance
-- `npm run dev` starts the worker locally with `wrangler dev`
-  
-## license
+download_notice_attachment restituisce il file come blocco di testo con i byte in base64 dopo il prefisso `BASE64_PDF:`, fino a 3 mb. un primo blocco di testo contiene nome file, tipo mime e dimensione in json.
 
-mit
+`npm run dev` avvia il worker in locale con `wrangler dev`.
+
+## licenza
+
+gpl v3. vedi [LICENSE](./LICENSE)
