@@ -10,7 +10,6 @@ const MAX_CLIENTS = 50;
 const MAX_FIELD = 200;
 const SCOPE = 'mcp';
 
-// akamai answers 403 without these, same set as the open-viva reference worker
 const SPOOF = {
   'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:157.0) Gecko/20100101 Firefox/157.0',
   Accept: '*/*',
@@ -23,20 +22,17 @@ const SPOOF = {
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const randomId = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 
-// stable id for a grant, a hash so the username is never stored in clear
 async function userIdOf({ cid, username }) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${cid}|${username.toLowerCase()}`));
   return hex(d).slice(0, 32);
 }
 
-// fetch with the spoofed headers, only for the classeviva host
 function makeFetch(env) {
   return async (url, init = {}) => {
     const u = new URL(String(url));
     if (u.origin !== HOST) return fetch(u, init);
 
     const headers = { ...init.headers, ...SPOOF };
-    // file links are plain navigations in the browser, no xhr headers
     if (/^text\/html/.test(init.headers?.Accept ?? '')) {
       headers.Accept = init.headers.Accept;
       if (init.headers.Referer) headers.Referer = init.headers.Referer;
@@ -48,7 +44,6 @@ function makeFetch(env) {
     const res = await fetch(u, { ...init, headers });
     if (!isLogin) return res;
 
-    // the server may not issue a session cookie, so echo the one we sent
     const sent = headers.Cookie.match(/PHPSESSID=([^;]+)/)?.[1];
     const out = new Headers();
     out.append('Set-Cookie', 'webrole=gen');
@@ -62,20 +57,17 @@ function makeFetch(env) {
 const makeClient = (c, env) =>
   new ClasseViva({ username: c.username, password: c.password, cid: c.cid, pin: c.pin, fetch: makeFetch(env) });
 
-// warm sessions per user, rebuilt when the password changes
 const clients = new Map();
 function clientFor(userId, creds, env) {
   const hit = clients.get(userId);
   if (hit && hit.pass === creds.password && hit.pin === creds.pin) return hit.cv;
   clients.delete(userId);
-  // drop the oldest when full
   if (clients.size >= MAX_CLIENTS) clients.delete(clients.keys().next().value);
   const cv = makeClient(creds, env);
   clients.set(userId, { cv, pass: creds.password, pin: creds.pin });
   return cv;
 }
 
-// no disk on workers, so the file goes back inline as base64 text the client decodes itself
 async function inlineAttachment(cv, { evtCode, pubId, attachNum, name }) {
   const file = await cv.noticeAttachment(evtCode, pubId, attachNum);
   const fileName = name || file.fileName || `notice_${pubId}_${attachNum}`;
@@ -94,14 +86,12 @@ async function inlineAttachment(cv, { evtCode, pubId, attachNum, name }) {
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-// mcp endpoint, ctx.props holds the credentials of the token owner
 const mcpHandler = {
   async fetch(req, env, ctx) {
     const creds = ctx.props;
     if (!creds?.username) return json({ error: 'invalid grant, connect again' }, 401);
     try {
       const cv = clientFor(await userIdOf(creds), creds, env);
-      // stateless, a fresh server and transport for every request
       const server = new McpServer({ name: 'classeviva', version: '1.0.0' });
       registerTools(server, cv, { saveAttachment: inlineAttachment });
       const transport = new WebStandardStreamableHTTPServerTransport({
@@ -182,7 +172,6 @@ async function authorize(req, env) {
       pin: field(form, 'pin', false),
     };
 
-    // verify the login before the one shot consent handle is used up
     let error = '';
     if (!creds.username || !creds.password) error = 'servono username e password';
     else {
@@ -208,7 +197,6 @@ async function authorize(req, env) {
     approved.headers.set('Location', redirectTo);
     return new Response(null, { status: 302, headers: approved.headers });
   } catch (e) {
-    // oauth errors are safe to show, never echo form values
     return html(`<!doctype html><meta charset="utf-8"><p>richiesta non valida: ${esc(e?.message ?? 'errore')}</p>`, 400);
   }
 }
@@ -222,7 +210,6 @@ const defaultHandler = {
   },
 };
 
-// resource url depends on the deployed domain, so the provider is built on first use
 let cached;
 function providerFor(origin) {
   if (cached?.origin === origin) return cached.provider;
@@ -246,8 +233,23 @@ function providerFor(origin) {
   return provider;
 }
 
+const KNOWN_PATHS = ['/mcp', '/authorize', '/oauth/token', '/oauth/register', '/health'];
+
+function stripBasePath(req) {
+  const url = new URL(req.url);
+  for (const known of KNOWN_PATHS) {
+    const idx = url.pathname.indexOf(known);
+    if (idx > 0) {
+      const stripped = new URL(req.url);
+      stripped.pathname = url.pathname.slice(idx);
+      return new Request(stripped, req);
+    }
+  }
+  return req;
+}
+
 export default {
   fetch(req, env, ctx) {
-    return providerFor(new URL(req.url).origin).fetch(req, env, ctx);
+    return providerFor(new URL(req.url).origin).fetch(stripBasePath(req), env, ctx);
   },
 };
