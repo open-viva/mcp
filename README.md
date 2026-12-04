@@ -43,7 +43,7 @@ cd mcp
 npm install
 ```
 
-esegui `pwd` nella cartella per ottenere il percorso assoluto, ti serve sotto.
+esegui `pwd` nella cartella per ottenere il percorso assoluto, servirà più avanti.
 
 ### credenziali
 
